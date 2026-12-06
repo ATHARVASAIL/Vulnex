@@ -1,0 +1,24 @@
+# secrets
+.env
+*.env.local
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+.pytest_cache/
+.ruff_cache/
+# node
+node_modules/
+dist/
+*.tsbuildinfo
+# evidence files (Phase 9): EVIDENCE_STORAGE_DIR, default backend/data/evidence
+storage/
+data/
+# Phase 12: deployment secrets and data, Playwright output
+deploy/certs/
+deploy/backups/
+backups/
+frontend/test-results/
+frontend/playwright-report/

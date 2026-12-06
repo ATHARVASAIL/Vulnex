@@ -1,0 +1,61 @@
+# Local development stack. Ports are bound to 127.0.0.1. For anything reachable
+# from other machines, serve over HTTPS and set SESSION_COOKIE_SECURE=true.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vulnex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-vulnex}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-vulnex}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-vulnex}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      DATA_ENCRYPTION_OLD_KEYS: ${DATA_ENCRYPTION_OLD_KEYS:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      AI_PROVIDER: ${AI_PROVIDER:-anthropic}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-2000}
+      AI_MAX_INPUT_CHARS: ${AI_MAX_INPUT_CHARS:-60000}
+      AI_INCLUDE_EVIDENCE: ${AI_INCLUDE_EVIDENCE:-true}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-1}
+      AI_DAILY_TOKEN_BUDGET: ${AI_DAILY_TOKEN_BUDGET:-1000000}
+      AI_REQUESTS_PER_USER_PER_MINUTE: ${AI_REQUESTS_PER_USER_PER_MINUTE:-6}
+      AI_REUSE_HOURS: ${AI_REUSE_HOURS:-24}
+      EVIDENCE_STORAGE_DIR: /var/lib/vulnex/evidence
+      EVIDENCE_MAX_BYTES: ${EVIDENCE_MAX_BYTES:-10000000}
+      EVIDENCE_MAX_TEXT_CHARS: ${EVIDENCE_MAX_TEXT_CHARS:-2000000}
+      EVIDENCE_ASSESSMENT_QUOTA_BYTES: ${EVIDENCE_ASSESSMENT_QUOTA_BYTES:-2000000000}
+      REPORT_STORAGE_DIR: /var/lib/vulnex/reports
+      REPORT_CONCURRENT_RENDERS: ${REPORT_CONCURRENT_RENDERS:-2}
+      REPORT_MAX_ARTIFACTS: ${REPORT_MAX_ARTIFACTS:-50}
+    volumes:
+      - evidence:/var/lib/vulnex/evidence
+      - reports:/var/lib/vulnex/reports
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["127.0.0.1:8000:8000"]
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_DEV_API_PROXY: http://backend:8000
+    depends_on: [backend]
+    ports: ["127.0.0.1:5173:5173"]
+
+volumes:
+  pgdata:
+  evidence:
+  reports:

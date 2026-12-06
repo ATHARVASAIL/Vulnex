@@ -1,0 +1,461 @@
+{
+ "ai_note": null,
+ "assets": [
+  {
+   "address": "",
+   "criticality": "medium",
+   "environment": "",
+   "exposure": "unknown",
+   "findings": 1,
+   "name": "api.example.test",
+   "type": "api"
+  },
+  {
+   "address": "https://portal.example.test",
+   "criticality": "medium",
+   "environment": "",
+   "exposure": "unknown",
+   "findings": 1,
+   "name": "portal.example.test",
+   "type": "web application"
+  }
+ ],
+ "conclusion_figures": "This report covers 2 findings from Portal VAPT: 1 critical, 1 high, 0 medium, 0 low and 0 informational. 2 are open or awaiting retest, 0 have been fixed or closed, and 0 are accepted risks. 2 critical or high findings are still open. The remediation plan lists the findings in order of priority.",
+ "contains_restricted": false,
+ "excluded": [],
+ "findings": [
+  {
+   "ai_fields": [],
+   "asset": "api.example.test",
+   "category": null,
+   "cvss_score": 9.8,
+   "cvss_vector": null,
+   "cvss_version": "3.1",
+   "cwe": "CWE-89",
+   "description": [],
+   "endpoint": null,
+   "evidence": [],
+   "first_seen": "2026-12-01",
+   "id": "<sqli>",
+   "impact": [],
+   "last_seen": "2026-12-01",
+   "merged": [],
+   "method": null,
+   "owasp": null,
+   "owner": null,
+   "parameter": null,
+   "priority": null,
+   "ref": "VX-0010",
+   "references": [],
+   "remediation": [],
+   "reproduction": [],
+   "severity": "Critical",
+   "severity_key": "critical",
+   "severity_override": false,
+   "sources": [
+    "manual"
+   ],
+   "status": "Open",
+   "status_key": "open",
+   "title": "SQL injection in search"
+  },
+  {
+   "ai_fields": [],
+   "asset": "https://portal.example.test",
+   "category": null,
+   "cvss_score": 8.1,
+   "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+   "cvss_version": "3.1",
+   "cwe": "CWE-639",
+   "description": [
+    {
+     "kind": "p",
+     "text": "Orders of other customers are returned."
+    },
+    {
+     "kind": "li",
+     "text": "log in as A"
+    },
+    {
+     "kind": "li",
+     "text": "read B's order"
+    }
+   ],
+   "endpoint": "/api/orders/{id}",
+   "evidence": [
+    {
+     "captured_at": null,
+     "chars": 37,
+     "filename": null,
+     "id": "<dup>",
+     "kind": "text",
+     "note": null,
+     "restricted": false,
+     "text": "GET / HTTP/1.1\nHost: app.example.test",
+     "title": "Scanner request",
+     "truncated": false,
+     "type_label": "HTTP request",
+     "via_ref": "VX-0013"
+    },
+    {
+     "captured_at": null,
+     "chars": 0,
+     "filename": null,
+     "id": "<shot>",
+     "kind": "image",
+     "note": "Image shown in the exported files.",
+     "restricted": false,
+     "text": null,
+     "title": "Orders screenshot",
+     "truncated": false,
+     "type_label": "Screenshot",
+     "via_ref": null
+    },
+    {
+     "captured_at": null,
+     "chars": 73,
+     "filename": null,
+     "id": "<req>",
+     "kind": "text",
+     "note": null,
+     "restricted": false,
+     "text": "GET /api/orders/2 HTTP/1.1\nCookie: [redacted]",
+     "title": "Orders request",
+     "truncated": false,
+     "type_label": "HTTP request",
+     "via_ref": null
+    }
+   ],
+   "first_seen": "2026-12-01",
+   "id": "<idor>",
+   "impact": [
+    {
+     "kind": "p",
+     "text": "Customer data exposure."
+    }
+   ],
+   "last_seen": "2026-12-01",
+   "merged": [
+    "VX-0013"
+   ],
+   "method": "GET",
+   "owasp": "A01:2021 Broken Access Control",
+   "owner": null,
+   "parameter": "id",
+   "priority": null,
+   "ref": "VX-0009",
+   "references": [
+    "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+   ],
+   "remediation": [
+    {
+     "kind": "p",
+     "text": "Check the order owner on every request."
+    }
+   ],
+   "reproduction": [
+    {
+     "kind": "p",
+     "text": "1. Log in."
+    },
+    {
+     "kind": "p",
+     "text": "2. Change the id."
+    }
+   ],
+   "severity": "High",
+   "severity_key": "high",
+   "severity_override": false,
+   "sources": [
+    "manual"
+   ],
+   "status": "Open",
+   "status_key": "open",
+   "title": "IDOR in orders"
+  }
+ ],
+ "key_figures": "This report covers 2 findings from Portal VAPT: 1 critical, 1 high, 0 medium, 0 low and 0 informational. 2 are open or awaiting retest, 0 have been fixed or closed, and 0 are accepted risks.",
+ "meta": {
+  "application": null,
+  "assessment": "Portal VAPT",
+  "assessment_type": "web application",
+  "changed_since_final": false,
+  "classification": "Confidential",
+  "client": "Globex Bank",
+  "document_version": "1.2",
+  "environment": "production",
+  "generated_at": "<generated>",
+  "generated_by": "Tom",
+  "prepared_by": "Acme",
+  "prepared_for": "Globex Bank security team",
+  "report_date": "2026-12-04",
+  "report_type": "technical_vapt",
+  "report_version": 2,
+  "scope_summary": [
+   [
+    "Assessment",
+    "Portal VAPT"
+   ],
+   [
+    "Client",
+    "Globex Bank"
+   ],
+   [
+    "Application",
+    "—"
+   ],
+   [
+    "Assessment type",
+    "web application"
+   ],
+   [
+    "Environment",
+    "production"
+   ],
+   [
+    "Testing window",
+    "Not recorded"
+   ],
+   [
+    "Assets in scope",
+    "2"
+   ]
+  ],
+  "status": "draft",
+  "status_label": "Draft",
+  "status_note": "Draft — this version has not been approved as final.",
+  "title": "Portal VAPT — technical report",
+  "type_label": "Technical VAPT Report",
+  "watermark": true,
+  "watermark_text": "DRAFT",
+  "window": ""
+ },
+ "parts": [
+  "evidence",
+  "reproduction",
+  "business_impact"
+ ],
+ "paths": {
+  "capped": false,
+  "items": [],
+  "total": 0
+ },
+ "remediation": [
+  {
+   "owner": "",
+   "priority": "",
+   "rank": 1,
+   "ref": "VX-0010",
+   "remediation": "No remediation recorded.",
+   "severity": "Critical",
+   "status": "Open",
+   "title": "SQL injection in search"
+  },
+  {
+   "owner": "",
+   "priority": "",
+   "rank": 2,
+   "ref": "VX-0009",
+   "remediation": "Check the order owner on every request.",
+   "severity": "High",
+   "status": "Open",
+   "title": "IDOR in orders"
+  }
+ ],
+ "retest": [],
+ "risk": {
+  "by_priority": {
+   "P1": 0,
+   "P2": 0,
+   "P3": 0,
+   "P4": 0,
+   "unscored": 2
+  },
+  "by_severity": {
+   "critical": 1,
+   "high": 1,
+   "info": 0,
+   "low": 0,
+   "medium": 0
+  },
+  "model_version": "vulnex-risk-1",
+  "note": "Severity is the official CVSS rating. Priority is VULNEX's contextual score as last saved; it adds context to CVSS and does not replace it.",
+  "scored": 0
+ },
+ "sections": [
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "cover",
+   "kind": "cover",
+   "title": "Cover page"
+  },
+  {
+   "ai": false,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "This report contains confidential information about the security of Globex Bank's systems. It is intended only for Globex Bank security team and must not be shared with anyone else without written permission."
+    },
+    {
+     "kind": "p",
+     "text": "It describes weaknesses that could be used to harm the systems assessed. Store and send it securely, and destroy copies that are no longer needed."
+    }
+   ],
+   "key": "confidentiality",
+   "kind": "narrative",
+   "title": "Confidentiality statement"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "executive_summary",
+   "kind": "narrative",
+   "title": "Executive summary"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "scope",
+   "kind": "narrative",
+   "title": "Assessment scope"
+  },
+  {
+   "ai": false,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "Testing followed a structured approach based on recognised standards (OWASP, PTES and NIST SP 800-115) appropriate to the assets in scope."
+    },
+    {
+     "kind": "p",
+     "text": "Findings were recorded in VULNEX by the assessment team, from manual testing and from scanner results imported as files. Each finding keeps its source, and imported results that were not confirmed by a tester keep the status Open."
+    },
+    {
+     "kind": "p",
+     "text": "Severity is the official CVSS rating where a CVSS score was recorded. VULNEX's contextual priority is a separate, explained figure and does not replace CVSS."
+    }
+   ],
+   "key": "methodology",
+   "kind": "narrative",
+   "title": "Assessment methodology"
+  },
+  {
+   "ai": false,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "Testing was limited to the systems and the time window agreed with the client. Systems outside that scope were not tested."
+    },
+    {
+     "kind": "p",
+     "text": "The findings describe the state of the systems at the time of testing; later changes may add or remove weaknesses."
+    },
+    {
+     "kind": "p",
+     "text": "Potential attack paths are shown with their validation status: only steps marked evidence-confirmed are backed by recorded evidence. None of them states that an attack was carried out."
+    }
+   ],
+   "key": "limitations",
+   "kind": "narrative",
+   "title": "Testing limitations"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "assets",
+   "kind": "data",
+   "title": "Assets tested"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "statistics",
+   "kind": "data",
+   "title": "Vulnerability statistics"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "risk_distribution",
+   "kind": "data",
+   "title": "Risk distribution"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "findings_summary",
+   "kind": "data",
+   "title": "Summary of findings"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "findings",
+   "kind": "data",
+   "title": "Detailed findings"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "remediation",
+   "kind": "data",
+   "title": "Remediation"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "attack_paths",
+   "kind": "data",
+   "title": "Attack path analysis"
+  },
+  {
+   "ai": false,
+   "blocks": [],
+   "key": "conclusion",
+   "kind": "narrative",
+   "title": "Overall conclusion"
+  }
+ ],
+ "stats": {
+  "by_severity": {
+   "critical": 1,
+   "high": 1,
+   "info": 0,
+   "low": 0,
+   "medium": 0
+  },
+  "by_status": {
+   "open": 2
+  },
+  "matrix": {
+   "critical": {
+    "open": 1
+   },
+   "high": {
+    "open": 1
+   },
+   "info": {},
+   "low": {},
+   "medium": {}
+  },
+  "severity_labels": {
+   "critical": "Critical",
+   "high": "High",
+   "info": "Informational",
+   "low": "Low",
+   "medium": "Medium"
+  },
+  "status_labels": {
+   "accepted_risk": "Accepted risk",
+   "closed": "Closed",
+   "confirmed": "Confirmed",
+   "false_positive": "False positive",
+   "fixed": "Fixed",
+   "open": "Open",
+   "retest_required": "Retest required"
+  },
+  "total": 2
+ },
+ "warnings": []
+}

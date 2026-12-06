@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8.2
+httpx>=0.27
+ruff>=0.6
+pypdf>=5.0,<8.0                   # reads generated PDFs in the report tests
+pip-audit>=2.7,<3.0              # dependency vulnerability audit (CI, Phase 12)

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<nmaprun scanner="nmap" args="nmap -sV --script vulners,smb-vuln-ms17-010 -oX scan.xml 192.0.2.0/29" start="1796092800" startstr="Tue Dec  1 00:00:00 2026" version="7.95" xmloutputversion="1.05">
+<host starttime="1796092801" endtime="1796092900"><status state="up" reason="echo-reply"/>
+<address addr="192.0.2.10" addrtype="ipv4"/>
+<hostnames><hostname name="portal.example.test" type="user"/><hostname name="web01.example.test" type="PTR"/></hostnames>
+<ports>
+<port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="ssh" product="OpenSSH" version="8.9p1" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="http" product="nginx" version="1.18.0" tunnel="ssl" method="probed" conf="10"/>
+<script id="vulners" output="&#xa;  cpe:/a:nginx:nginx:1.18.0: &#xa;    &#x9;CVE-2021-23017&#x9;7.7&#x9;https://vulners.com/cve/CVE-2021-23017"/></port>
+<port protocol="tcp" portid="8080"><state state="filtered" reason="no-response" reason_ttl="0"/><service name="http-proxy" method="table" conf="3"/></port>
+</ports></host>
+<host starttime="1796092801" endtime="1796092950"><status state="up" reason="echo-reply"/>
+<address addr="192.0.2.20" addrtype="ipv4"/>
+<hostnames></hostnames>
+<ports><port protocol="tcp" portid="445"><state state="open" reason="syn-ack" reason_ttl="128"/><service name="microsoft-ds" product="Microsoft Windows Server 2008 R2 microsoft-ds" method="probed" conf="10"/></port></ports>
+<hostscript><script id="smb-vuln-ms17-010" output="&#xa;  VULNERABLE:&#xa;  Remote Code Execution vulnerability in Microsoft SMBv1 servers (ms17-010)&#xa;    State: VULNERABLE&#xa;    IDs:  CVE:CVE-2017-0143&#xa;    Risk factor: HIGH&#xa;      A critical remote code execution vulnerability exists in Microsoft SMBv1&#xa;"/></hostscript>
+</host>
+<host><status state="down" reason="no-response"/><address addr="192.0.2.30" addrtype="ipv4"/></host>
+<runstats><finished time="1796093000" elapsed="200"/><hosts up="2" down="1" total="3"/></runstats>
+</nmaprun>

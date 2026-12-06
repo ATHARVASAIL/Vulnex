@@ -1,0 +1,20 @@
+# Production web image (Phase 12): the built single-page app served by nginx,
+# which also terminates TLS and proxies /api to the backend.
+# Build from the repository root: docker build -f frontend/Dockerfile.prod .
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npx vite build
+
+FROM nginx:1.27-alpine
+# Our server config replaces the image's default site; the image renders
+# /etc/nginx/templates/*.template with envsubst at start (VULNEX_HOST,
+# VULNEX_API_UPSTREAM).
+RUN rm -f /etc/nginx/conf.d/default.conf && mkdir -p /var/www/acme
+COPY deploy/nginx/vulnex.conf.template /etc/nginx/templates/vulnex.conf.template
+COPY deploy/nginx/snippets/ /etc/nginx/snippets/
+COPY --from=build /app/dist/ /usr/share/nginx/html/
+ENV NGINX_ENVSUBST_FILTER="^VULNEX_"
+EXPOSE 80 443

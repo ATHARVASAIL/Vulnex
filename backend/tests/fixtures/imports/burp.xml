@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<!DOCTYPE issues [
+<!ELEMENT issues (issue*)>
+<!ATTLIST issues burpVersion CDATA "">
+<!ATTLIST issues exportTime CDATA "">
+<!ELEMENT issue (serialNumber, type, name, host, path, location, severity, confidence, issueBackground?, remediationBackground?, references?, vulnerabilityClassifications?, issueDetail?, issueDetailItems?, remediationDetail?, requestresponse*, collaboratorEvent*, infiniteCollaboratorEvent*, staticAnalysis*, dynamicAnalysis*, prototypePollution*)>
+<!ELEMENT serialNumber (#PCDATA)>
+<!ELEMENT type (#PCDATA)>
+<!ELEMENT name (#PCDATA)>
+<!ELEMENT host (#PCDATA)>
+<!ATTLIST host ip CDATA "">
+<!ELEMENT path (#PCDATA)>
+<!ELEMENT location (#PCDATA)>
+<!ELEMENT severity (#PCDATA)>
+<!ELEMENT confidence (#PCDATA)>
+<!ELEMENT requestresponse (request?, response?, responseRedirected?)>
+<!ELEMENT request (#PCDATA)>
+<!ATTLIST request base64 (true|false) "false" method CDATA "">
+<!ELEMENT response (#PCDATA)>
+<!ATTLIST response base64 (true|false) "false">
+]>
+<issues burpVersion="2024.9.2" exportTime="Mon Dec 01 10:00:00 IST 2026">
+  <issue>
+    <serialNumber>5129470018391040</serialNumber>
+    <type>1049088</type>
+    <name>SQL injection</name>
+    <host ip="192.0.2.10">https://portal.example.test</host>
+    <path><![CDATA[/login]]></path>
+    <location><![CDATA[/login [username parameter]]]></location>
+    <severity>High</severity>
+    <confidence>Firm</confidence>
+    <issueBackground><![CDATA[<p>SQL injection vulnerabilities arise when user-controllable data is incorporated into database SQL queries in an unsafe manner.</p>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>Use parameterized queries (prepared statements).</p>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://portswigger.net/web-security/sql-injection">SQL injection</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/89.html">CWE-89: Improper Neutralization of Special Elements used in an SQL Command</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The <b>username</b> parameter appears to be vulnerable to SQL injection attacks. A single quote was submitted and a database error message was returned.]]></issueDetail>
+    <requestresponse>
+      <request method="POST" base64="true"><![CDATA[UE9TVCAvbG9naW4gSFRUUC8xLjENCkhvc3Q6IHBvcnRhbC5leGFtcGxlLnRlc3QNCkNvb2tpZTogc2Vzc2lvbj1hYmMxMjNzZWNyZXQNCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC13d3ctZm9ybS11cmxlbmNvZGVkDQoNCnVzZXJuYW1lPSUyNyZwYXNzd29yZD14]]></request>
+      <response base64="true"><![CDATA[SFRUUC8xLjEgNTAwIEludGVybmFsIFNlcnZlciBFcnJvcg0KQ29udGVudC1UeXBlOiB0ZXh0L2h0bWwNCg0KWW91IGhhdmUgYW4gZXJyb3IgaW4geW91ciBTUUwgc3ludGF4]]></response>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>5129470018391041</serialNumber>
+    <type>2097920</type>
+    <name>Cross-site scripting (reflected)</name>
+    <host ip="192.0.2.10">https://portal.example.test</host>
+    <path><![CDATA[/search]]></path>
+    <location><![CDATA[/search [q parameter]]]></location>
+    <severity>Medium</severity>
+    <confidence>Tentative</confidence>
+    <issueBackground><![CDATA[<p>Reflected cross-site scripting arises when an application receives data in an HTTP request and includes that data within the immediate response in an unsafe way.</p>]]></issueBackground>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79: Improper Neutralization of Input During Web Page Generation</a></li></ul>]]></vulnerabilityClassifications>
+    <requestresponse>
+      <request method="GET" base64="false"><![CDATA[GET /search?q=%3Cscript%3E HTTP/1.1
+Host: portal.example.test
+
+]]></request>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>5129470018391042</serialNumber>
+    <type>5245344</type>
+    <name></name>
+    <host ip="192.0.2.10">https://portal.example.test</host>
+    <path><![CDATA[/]]></path>
+    <location><![CDATA[/]]></location>
+    <severity>Information</severity>
+    <confidence>Certain</confidence>
+  </issue>
+</issues>

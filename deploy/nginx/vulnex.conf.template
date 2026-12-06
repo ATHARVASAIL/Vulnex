@@ -1,0 +1,152 @@
+# VULNEX behind nginx with TLS (Phase 12). Rendered by the nginx image's
+# envsubst step from /etc/nginx/templates: ${VULNEX_HOST} is the public host
+# name and ${VULNEX_API_UPSTREAM} the API (host:port). Certificates are read
+# from /etc/nginx/certs (fullchain.pem, privkey.pem) — see docs/DEPLOYMENT.md.
+
+server_tokens off;
+# IPv4 listeners only, so nginx starts on hosts without IPv6; add
+# "listen [::]:443 ssl;" (and :80) beside each listen to serve IPv6 too.
+
+# Rate limits shared by all API workers, by client address. They stop floods;
+# guessing is stopped by the API (failed sign-ins counted in the database,
+# account lockout). The sign-in limit allows an office behind one NAT address
+# to sign in together (30 a minute, bursts of 20).
+limit_req_zone $binary_remote_addr zone=vx_login:10m rate=30r/m;
+limit_req_zone $binary_remote_addr zone=vx_api:10m rate=20r/s;
+limit_req_status 429;
+limit_conn_zone $binary_remote_addr zone=vx_conn:10m;
+
+upstream vulnex_api {
+    server ${VULNEX_API_UPSTREAM};
+    keepalive 16;
+}
+
+# Plain HTTP only redirects (and serves ACME challenges for Let's Encrypt).
+server {
+    listen 80;
+    server_name ${VULNEX_HOST};
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# Requests for any other host name are refused (no default site): plain HTTP
+# connections are closed, TLS handshakes rejected.
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${VULNEX_HOST};
+
+    # TLS: Mozilla "intermediate" profile (TLS 1.2 and 1.3).
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:vulnex_tls:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    root /usr/share/nginx/html;
+    client_max_body_size 1m;
+    client_body_timeout 30s;
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+    limit_conn vx_conn 50;
+
+    # Compression. Session and CSRF tokens travel only in cookies, and the
+    # cookies are SameSite=Strict, so compressed API answers can't be used
+    # for BREACH-style guessing from another site.
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_types application/json text/css application/javascript image/svg+xml text/plain text/csv;
+
+    # Errors nginx itself produces for the API (body too large, rate limit,
+    # API unreachable) answer in the API's JSON error shape, so the app shows
+    # a message instead of "Request failed".
+    error_page 413 = @json_413;
+    error_page 429 = @json_429;
+    error_page 502 503 504 = @json_unavailable;
+    location @json_413 {
+        default_type application/json;
+        include /etc/nginx/snippets/security-headers-api.conf;
+        return 413 '{"error":{"code":"payload_too_large","message":"The file or request is too large."}}';
+    }
+    location @json_429 {
+        default_type application/json;
+        include /etc/nginx/snippets/security-headers-api.conf;
+        add_header Retry-After "10" always;
+        return 429 '{"error":{"code":"rate_limited","message":"Too many requests. Slow down and try again shortly."}}';
+    }
+    location @json_unavailable {
+        default_type application/json;
+        include /etc/nginx/snippets/security-headers-api.conf;
+        add_header Retry-After "30" always;
+        return 503 '{"error":{"code":"service_unavailable","message":"VULNEX is starting or briefly unavailable. Try again in a moment."}}';
+    }
+
+    # --- the single-page app -------------------------------------------
+    location = /index.html {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+    # Hashed build output: cache for a year.
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+
+    # --- the API -------------------------------------------------------
+    location /api/ {
+        limit_req zone=vx_api burst=60 nodelay;
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+    # Sign-in: a shared per-address limit in front of the API's own.
+    location ~ ^/api/v1/auth/login(/mfa)?$ {
+        limit_req zone=vx_login burst=20 nodelay;
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+    # Scanner imports: up to 25 MB, parsed in the request.
+    location = /api/v1/imports {
+        limit_req zone=vx_api burst=20 nodelay;
+        client_max_body_size 26m;
+        include /etc/nginx/snippets/api-proxy.conf;
+        proxy_read_timeout 300s;
+    }
+    # Evidence uploads and new versions: up to 10 MB.
+    location ~ ^/api/v1/evidence(/[0-9a-fA-F-]+/content)?$ {
+        limit_req zone=vx_api burst=20 nodelay;
+        client_max_body_size 11m;
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+    # Long-running reads: AI analyses, report rendering, the audit export.
+    location ~ ^/api/v1/(assessments/[0-9a-fA-F-]+/ai/analyses|reports/[0-9a-fA-F-]+/(render|artifacts)|audit-logs/export)$ {
+        limit_req zone=vx_api burst=20 nodelay;
+        include /etc/nginx/snippets/api-proxy.conf;
+        proxy_read_timeout 300s;
+    }
+}

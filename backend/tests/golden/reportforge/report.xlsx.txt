@@ -1,0 +1,57 @@
+## Summary
+Report | Portal VAPT — technical report
+Report type | Technical VAPT Report
+Status | Draft — this version has not been approved as final.
+Classification | Confidential
+Client | Globex Bank
+Application | 
+Assessment | Portal VAPT
+Testing window | Not recorded
+Report date | 2026-12-04
+Document version | 1.2
+Prepared for | Globex Bank security team
+Prepared by | Acme
+Generated | <generated> (report version 2)
+ | 
+Summary | This report covers 2 findings from Portal VAPT: 1 critical, 1 high, 0 medium, 0 low and 0 informational. 2 are open or awaiting retest, 0 have been fixed or closed, and 0 are accepted risks.
+ | 
+Findings by official severity (CVSS) | 
+Critical | 1
+High | 1
+Medium | 0
+Low | 0
+Informational | 0
+Total | 2
+ | 
+Contextual priority (saved) | 
+P1 Immediate | 0
+P2 High | 0
+P3 Medium | 0
+P4 Low | 0
+Not scored yet | 2
+ | 
+Note | Severity is the official CVSS rating. Priority is VULNEX's contextual score as last saved; it adds context to CVSS and does not replace it.
+## Findings
+ID | Title | Severity | CVSS score | CVSS version | CVSS vector | Severity set by analyst | CWE | OWASP | Status | Asset | Method | Endpoint | Parameter | Contextual priority | Description | Reproduction steps | Business impact | Remediation | References | Reported by | First seen | Last seen | Owner | Merged duplicates | AI-drafted fields
+VX-0010 | SQL injection in search | Critical | 9.8 | 3.1 |  | No | CWE-89 |  | Open | api.example.test |  |  |  |  |  |  |  |  |  | manual | 2026-12-01 | 2026-12-01 |  |  | 
+VX-0009 | IDOR in orders | High | 8.1 | 3.1 | CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N | No | CWE-639 | A01:2021 Broken Access Control | Open | https://portal.example.test | GET | /api/orders/{id} | id |  | Orders of other customers are returned.
+• log in as A
+• read B's order | 1. Log in.
+2. Change the id. | Customer data exposure. | Check the order owner on every request. | https://owasp.org/Top10/A01_2021-Broken_Access_Control/ | manual | 2026-12-01 | 2026-12-01 |  | VX-0013 | 
+## Evidence
+Finding | Evidence | Type | From merged duplicate | Restricted (masked) | Captured | File name | Excerpt (masked) | Shortened | Note
+VX-0009 | Scanner request | HTTP request | VX-0013 | No |  |  | GET / HTTP/1.1
+Host: app.example.test | No | 
+VX-0009 | Orders screenshot | Screenshot |  | No |  |  |  | No | 
+VX-0009 | Orders request | HTTP request |  | No |  |  | GET /api/orders/2 HTTP/1.1
+Cookie: [redacted] | No | 
+## Assets
+Asset | Type | Address | Environment | Criticality | Exposure | Findings
+api.example.test | api |  |  | medium | unknown | 1
+portal.example.test | web application | https://portal.example.test |  | medium | unknown | 1
+## Remediation
+Rank | ID | Finding | Severity | Priority | Status | Owner | Remediation
+1 | VX-0010 | SQL injection in search | Critical |  | Open |  | No remediation recorded.
+2 | VX-0009 | IDOR in orders | High |  | Open |  | Check the order owner on every request.
+## Attack paths
+Path | Validation | Highest severity | Steps

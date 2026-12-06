@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "BLE"]
+ignore = ["S101", "B008"]  # asserts in tests; FastAPI Depends() defaults
+
+[tool.ruff.lint.isort]
+# The local alembic/ migrations folder must not make the installed package first-party.
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]
+"app/services/demo_seed.py" = ["S311", "E501"]  # deterministic sample data, not crypto

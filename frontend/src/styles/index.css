@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens (RGB triplets so Tailwind can apply alpha). Keep in sync with
+   src/lib/severity.ts, which needs raw hex for chart libraries. */
+:root {
+  --bg: 7 12 24;               /* #070C18 */
+  --surface-1: 12 20 37;       /* #0C1425 */
+  --surface-2: 17 27 49;       /* #111B31 */
+  --surface-3: 24 37 64;       /* #182540 */
+  --border: 30 44 72;          /* #1E2C48 */
+  --border-strong: 44 62 98;   /* #2C3E62 */
+  --text: 230 236 246;         /* #E6ECF6 */
+  --text-muted: 145 160 189;   /* #91A0BD */
+  --text-faint: 96 111 141;    /* #606F8D */
+  --accent: 56 189 248;        /* #38BDF8 */
+  --accent-soft: 14 116 144;   /* #0E7490 */
+
+  /* Severity — per brief: Critical red, High orange, Medium yellow,
+     Low green, Informational blue. */
+  --sev-critical: 239 68 68;   /* #EF4444 */
+  --sev-high: 249 115 22;      /* #F97316 */
+  --sev-medium: 234 179 8;     /* #EAB308 */
+  --sev-low: 34 197 94;        /* #22C55E */
+  --sev-info: 59 130 246;      /* #3B82F6 */
+
+  /* Attack-path validation states (distinct from severity on purpose). */
+  --val-confirmed: 45 212 191; /* #2DD4BF teal */
+  --val-analyst: 56 189 248;   /* #38BDF8 sky */
+  --val-ai: 167 139 250;       /* #A78BFA violet */
+  --val-unverified: 148 163 184; /* #94A3B8 slate */
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-navy-950 font-sans text-ink antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%, rgb(var(--accent) / 0.07), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(99 102 241 / 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+:focus-visible {
+  @apply outline-none ring-2 ring-accent/70 ring-offset-2 ring-offset-navy-950;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--border-strong)) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

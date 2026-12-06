@@ -1,0 +1,5 @@
+title,severity,cvss_vector,cvss_score,cwe,owasp_category,asset_name,asset_type,asset_url,endpoint,method,parameter,description,remediation,references,status,first_seen,risk_owner
+Weak password policy,medium,,,CWE-521,A07:2021 Identification and Authentication Failures,portal.example.test,web_application,https://portal.example.test/,/register,POST,password,"Passwords of 4 characters are accepted.","Require at least 12 characters.",https://cheatsheetseries.owasp.org/; CWE-521,confirmed,2026-11-28,Ops
+,high,,,,,,,,,,,No title here,,,,,
+Verbose error pages,severe,,,,,,,,,,,,,,,,
+Session cookie without Secure flag,,CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N,,CWE-614,,portal.example.test,web_application,https://portal.example.test/,/,GET,,"=HYPERLINK(""http://evil.test"")",Set the Secure attribute.,,open,yesterday,

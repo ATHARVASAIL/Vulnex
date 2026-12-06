@@ -1,0 +1,16 @@
+{"task_id": "7", "scan_status": "succeeded",
+ "issue_events": [
+  {"id": "1", "type": "issue_found", "issue": {
+    "name": "JWT signature not verified", "type_index": 16777216, "serial_number": "88", "origin": "https://api.example.test",
+    "path": "/api/v2/me", "severity": "high", "confidence": "certain", "caption": "/api/v2/me [Authorization header]",
+    "description": "<p>The server accepted a JWT with the <b>none</b> algorithm.</p>",
+    "remediation": "<p>Reject unsigned tokens.</p>",
+    "evidence": [{"type": "FirstOrderEvidence", "request_response": {
+       "url": "https://api.example.test/api/v2/me",
+       "request": [{"type": "DataSegment", "data": "R0VUIC9hcGkvdjIvbWUgSFRUUC8xLjENCkhvc3Q6IGFwaS5leGFtcGxlLnRlc3QNCkF1dGhvcml6YXRpb246IEJlYXJlciBleUpoYkdjaU9pSnViMjVsSW4wLmUzMC4NCg0K", "length": 10}],
+       "response": [{"type": "DataSegment", "data": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL2pzb24NCg0KeyJpZCI6MSwicm9sZSI6ImFkbWluIn0=", "length": 10}],
+       "was_redirect_followed": false}}]}},
+  {"id": "2", "type": "issue_found", "issue": {
+    "name": "Strict transport security not enforced", "type_index": 16777984, "origin": "https://api.example.test",
+    "path": "/", "severity": "low", "confidence": "certain"}}
+ ]}

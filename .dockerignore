@@ -1,0 +1,16 @@
+# Build context for frontend/Dockerfile.prod (repository root). Keep secrets,
+# local data and dependencies out of images.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/*.db
+**/*.db-journal
+backend/data
+frontend/dist
+deploy/certs
+deploy/backups
+.git

@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info:
+  title: Accounts API
+  version: "2.4"
+  description: Customer accounts and statements.
+servers:
+  - url: https://api.example.test/v2
+paths:
+  /accounts:
+    get:
+      summary: List accounts
+    post:
+      operationId: createAccount
+  /accounts/{id}:
+    get:
+      summary: Get an account
+    delete:
+      summary: Close an account
+  /statements/{id}/download:
+    get:
+      summary: Download a statement
+  /health: {}

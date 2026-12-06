@@ -1,0 +1,25 @@
+# --- runtime (Phase 1) ---
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pydantic>=2.7,<3.0
+pydantic-settings>=2.3,<3.0
+sqlalchemy>=2.0.30,<3.0
+alembic>=1.13,<2.0
+psycopg[binary]>=3.1,<4.0
+networkx>=3.3,<4.0
+python-multipart>=0.0.18         # multipart DoS fixes (uploads, Phase 4)
+# --- Phase 2 ---
+argon2-cffi>=25.1,<26
+# --- Phase 4: scanner imports ---
+defusedxml>=0.7.1,<1.0            # XXE / entity-expansion safe XML (Burp, Nmap)
+PyYAML>=6.0.1,<7.0                # OpenAPI YAML (loaded safely, aliases refused)
+# --- Phase 7: Claude AI Security Analyst ---
+anthropic>=0.125,<1.0             # official SDK; key read from the server env only
+# --- Phase 10: ReportForge exports ---
+reportlab>=4.2,<5.0               # PDF (text is escaped before Paragraph markup)
+python-docx>=1.1,<2.0             # DOCX
+openpyxl>=3.1.5,<4.0              # XLSX (cells written as strings, never formulas)
+pillow>=11.0,<14.0                # evidence images are re-encoded before embedding
+# --- Phase 12: hardening ---
+cryptography>=51,<52              # Fernet: two-step sign-in seeds encrypted at rest
+segno>=1.6,<2                     # QR code (SVG) for setting up an authenticator app
