@@ -16,7 +16,7 @@ PyYAML>=6.0.1,<7.0                # OpenAPI YAML (loaded safely, aliases refused
 # --- Phase 7: Claude AI Security Analyst ---
 anthropic>=0.125,<1.0             # official SDK; key read from the server env only
 # --- Phase 10: ReportForge exports ---
-reportlab>=4.2,<5.0               # PDF (text is escaped before Paragraph markup)
+reportlab>=5.1.3,<6.0               # PDF (text is escaped before Paragraph markup)
 python-docx>=1.1,<2.0             # DOCX
 openpyxl>=3.1.5,<4.0              # XLSX (cells written as strings, never formulas)
 pillow>=11.0,<14.0                # evidence images are re-encoded before embedding
