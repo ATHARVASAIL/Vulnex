@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npx vite build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 # Our server config replaces the image's default site; the image renders
 # /etc/nginx/templates/*.template with envsubst at start (VULNEX_HOST,
 # VULNEX_API_UPSTREAM).
