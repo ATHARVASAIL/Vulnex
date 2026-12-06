@@ -22,4 +22,4 @@ openpyxl>=3.1.5,<4.0              # XLSX (cells written as strings, never formul
 pillow>=11.0,<14.0                # evidence images are re-encoded before embedding
 # --- Phase 12: hardening ---
 cryptography>=51,<52              # Fernet: two-step sign-in seeds encrypted at rest
-segno>=1.6,<2                     # QR code (SVG) for setting up an authenticator app
+segno>=1.6.6,<2                     # QR code (SVG) for setting up an authenticator app
