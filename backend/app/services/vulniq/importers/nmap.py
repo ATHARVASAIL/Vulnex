@@ -26,11 +26,13 @@ from app.services.vulniq.importers.base import (
     AssetRecord,
     FindingRecord,
     ImportFormatError,
+    ImportSource,
     ParseResult,
+    XmlStream,
+    as_source,
     clean_line,
     dedupe,
     evidence,
-    load_xml,
     parse_epoch,
     safe_raw,
 )
@@ -105,13 +107,15 @@ def _script_finding(
     )
 
 
-def parse_nmap_xml(data: bytes, filename: str) -> ParseResult:
-    root = load_xml(data, ("nmaprun",), "Nmap XML")
+def parse_nmap_xml(data: bytes | ImportSource, filename: str) -> ParseResult:
+    # Read host by host, so a scan of a large network needn't fit in memory.
+    doc = XmlStream(as_source(data), ("nmaprun",), "Nmap XML")
     result = ParseResult(scanner=FindingSource.NMAP)
-    scan_start = parse_epoch(root.get("start"))
-    hosts = root.findall("host")
+    scan_start = parse_epoch(doc.root.get("start"))
+    hosts = 0
     down = 0
-    for n, host in enumerate(hosts, start=1):
+    for n, host in enumerate(doc.items("host"), start=1):
+        hosts += 1
         result.records += 1
         status = host.find("status")
         if status is not None and status.get("state") != "up":

@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-vulnex}
     volumes: [pgdata:/var/lib/postgresql/data]
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 5s
@@ -35,9 +35,11 @@ services:
       AI_REQUESTS_PER_USER_PER_MINUTE: ${AI_REQUESTS_PER_USER_PER_MINUTE:-6}
       AI_REUSE_HOURS: ${AI_REUSE_HOURS:-24}
       EVIDENCE_STORAGE_DIR: /var/lib/vulnex/evidence
-      EVIDENCE_MAX_BYTES: ${EVIDENCE_MAX_BYTES:-10000000}
-      EVIDENCE_MAX_TEXT_CHARS: ${EVIDENCE_MAX_TEXT_CHARS:-2000000}
-      EVIDENCE_ASSESSMENT_QUOTA_BYTES: ${EVIDENCE_ASSESSMENT_QUOTA_BYTES:-2000000000}
+      EVIDENCE_MAX_BYTES: ${EVIDENCE_MAX_BYTES:-100000000}
+      EVIDENCE_MAX_TEXT_CHARS: ${EVIDENCE_MAX_TEXT_CHARS:-10000000}
+      EVIDENCE_ASSESSMENT_QUOTA_BYTES: ${EVIDENCE_ASSESSMENT_QUOTA_BYTES:-0}
+      IMPORT_MAX_BYTES: ${IMPORT_MAX_BYTES:-0}
+      IMPORT_MAX_FINDINGS: ${IMPORT_MAX_FINDINGS:-0}
       REPORT_STORAGE_DIR: /var/lib/vulnex/reports
       REPORT_CONCURRENT_RENDERS: ${REPORT_CONCURRENT_RENDERS:-2}
       REPORT_MAX_ARTIFACTS: ${REPORT_MAX_ARTIFACTS:-50}
@@ -46,14 +48,14 @@ services:
       - reports:/var/lib/vulnex/reports
     depends_on:
       db: { condition: service_healthy }
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
 
   frontend:
     build: ./frontend
     environment:
       VITE_DEV_API_PROXY: http://backend:8000
     depends_on: [backend]
-    ports: ["127.0.0.1:5173:5173"]
+    ports: ["127.0.0.1:${WEB_PORT:-5173}:5173"]
 
 volumes:
   pgdata:

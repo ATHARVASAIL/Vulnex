@@ -1,6 +1,6 @@
 # VULNEX — Development Status
 
-_Last updated: 2026-12-06 · **All 12 phases complete and reviewed** · Version **1.0.0** (first release)_
+_Last updated: 2026-12-06 · **All 12 phases complete and reviewed** · Version **1.0.1**_
 
 | Phase | Status |
 |---|---|
@@ -16,6 +16,86 @@ _Last updated: 2026-12-06 · **All 12 phases complete and reviewed** · Version 
 | 10 — ReportForge | ✅ Complete · ✅ Reviewed (see below) |
 | 11 — Collaboration, integrations, audit | ✅ Complete · ✅ Reviewed (see below) |
 | 12 — Testing, hardening, deployment | ✅ Complete · ✅ Reviewed (see below) |
+
+## Acceptance test: the 43-step plan (2026-12-06)
+
+The full manual test plan (sign-in and two-step, demo workspace, assessments and every scanner import, duplicates, findings and risk, assets and the attack graph, evidence, AI, reports, team and roles, audit, integrations, lockout and the two-step policy) was run in a real browser against the **production configuration**:
+- nginx with TLS on HTTPS;
+- `ENVIRONMENT=production`;
+- PostgreSQL 16;
+- two API workers;
+- the production frontend build.
+
+**43/43 steps passed**, with 0 browser console errors and 0 server errors (5xx) in the API log. The only 4xx answers were the plan's own negative checks: wrong password and code, a demo edit, an HTML upload.
+
+Highlights:
+- Two-step sign-in was set up from Settings with an authenticator code; sign-in then asked for the code, and a wrong code was refused.
+- Imports:
+  - `burp.xml` showed one skipped record, and the same file again was "already imported";
+  - Nuclei, Nmap, OpenAPI and CSV imported, and the Nmap import was undone;
+  - with Nmap turned off in Integrations, its import was refused.
+- Merge and unmerge.
+- Confirm, then accept risk: a justification under 10 characters keeps *Accept* disabled; with an expiry date it saves.
+- A CVSS vector computed 9.8 Critical. Risk context raised the contextual score from 52.2 to 66.2 while the official CVSS stayed 9.8.
+- Attack graph: 8 nodes and 3 potential paths after rating the portal asset. *Evidence-confirmed* was refused until evidence was linked. PNG and SVG exported.
+- Evidence:
+  - a pasted request was shown with `[redacted]` and revealed with the audit notice;
+  - a PNG previewed and an HTML file was refused;
+  - editing kept version 1 in the history.
+- A Technical VAPT report was created with 8 findings preselected, edited, sent for review, approved and locked. PDF (11 pages with contents), Word and Excel downloaded, and a file was issued with its SHA-256.
+- Team and roles:
+  - a new user got a one-time temporary password, was assigned as tester, was forced to choose a password (the policy refused one containing the user's name) and saw only the assigned assessment;
+  - their comment with *Notify* reached the admin's bell;
+  - an admin reset signed them out;
+  - five wrong passwords locked the account;
+  - requiring two-step sign-in sent them to the setup screen.
+- The audit CSV contained sign-ins, imports, reveals and report events.
+
+No application defects were found in this run. Every first-run failure was the test script's own selectors (for example, it expected a page change where the app shows an "Added …" notice, or tried to click a button that is correctly disabled).
+
+## Release 1.0.1: large files (2026-12-06)
+
+A 168.7 MB Burp Suite XML export was refused ("The file is larger than 25 MB"). Real exports with requests and responses are often that size, so the limit blocked normal use. Simply raising it wasn't safe: the parsers held the whole file in memory and built a full XML tree, which needs several times the file size.
+
+**What changed**
+- **Uploads stream to disk.** The multipart parser spools the file to a temporary file (`TMPDIR`; in production a disk volume, not the RAM-backed `/tmp`). The import reads it from there through `ImportSource`. The SHA-256 is computed in 1 MB chunks.
+- **Streaming parsers.**
+  - Burp Suite XML and Nmap XML are read element by element (`XmlStream`, defusedxml `iterparse`). Each issue or host is handed over and then dropped, with the same refusals as before: entity declarations, external references, nesting deeper than 200, malformed XML, the wrong root element.
+  - Nuclei JSON Lines and CSV are decoded line by line with the same UTF-8/UTF-16 and binary checks.
+  - Formats that are one document (Burp REST JSON, Nuclei JSON array, OpenAPI) are still read whole, up to `IMPORT_MAX_DOCUMENT_BYTES` (300 MB), with a message pointing to the streamed formats.
+- **No limit by default.** `IMPORT_MAX_BYTES` and `IMPORT_MAX_FINDINGS` default to `0`, meaning no limit (a value between 1 and 9,999 is refused). The request-size middleware lets imports through when no limit is set, and `GET /importers` reports `max_bytes: null`, which the import page reads as "Any size". The page also says that large files take a minute or more.
+- **Duplicate check first.** The same file imported again is answered before it is parsed: 0.6 s instead of a full parse.
+- **nginx.** The import route has no body limit and streams the body to the API (`proxy_request_buffering off`), with a 300 s body timeout and an hour to process. Evidence uploads are allowed up to 101 MB. `proxy_request_buffering` moved out of the shared snippet, because nginx refuses a directive set twice.
+- **Other limits that blocked real work**, raised:
+  - evidence files 10 → 100 MB (PDF reports, large logs);
+  - text evidence 2 → 10 million characters;
+  - screenshot side 16,384 → 65,535 px (full-page captures are commonly 1,920 × 20,000+; still at most 100 megapixels);
+  - no per-assessment evidence quota by default.
+- **Left as they are, deliberately** (they protect usability rather than block work):
+  - 1,000 findings per report;
+  - 2,000 nodes in an attack graph and 1,000 findings per graph build;
+  - 60 findings per AI analysis;
+  - 50,000 rows per audit export.
+- **Also fixed:**
+  - a password piped to `create-user --password-stdin` from PowerShell kept a trailing carriage return;
+  - the local Docker host ports can be set in `.env` (`API_PORT`, `WEB_PORT`, `DB_PORT`).
+
+**Measured**
+
+| Check | Result |
+|---|---|
+| 165 MB Burp XML, 3,000 issues with requests and responses (PostgreSQL, two workers) | **201 in 54 s** direct to the API; **20 s through nginx** in production mode; peak worker memory **269 MB**; no server errors; the findings list then answers in 0.05 s |
+| The same file again | `already_imported` in 0.6 s |
+| Parser memory, 48 MB Burp XML | whole-tree parser (old): 50 MB peak plus the file held in memory; streaming (new): **14 MB** |
+| Backend pytest | SQLite **834 passed**, 24 skipped; PostgreSQL 16 **858 passed**; +9 tests (`test_large_imports.py`: no default limit, a 37 MB upload over the old cap, parser memory below half the file size, streamed XML still refusing entities, deep nesting and truncation, JSON Lines and CSV validation, operator caps, the document cap; plus a tall-screenshot test and a CRLF password test) |
+| Frontend | **261 passed** (+1: a 168.7 MB file uploads when the server sets no limit); `tsc`, ESLint, build, `npm audit` clean |
+| Playwright | development 9 passed, 1 skipped; production mode over HTTPS **10/10** |
+| `ruff`, `pip-audit`, `shellcheck`, `actionlint`, both compose files | clean |
+
+**Limits that remain:**
+- Imports still run inside the request: a very large file holds the browser request and the assessment's import lock while it is processed (about a minute per 150 MB).
+- The server needs free disk space for the uploaded file while it imports.
+- The whole-document formats are capped at 300 MB by default.
 
 ## Phase 12 — what is implemented
 

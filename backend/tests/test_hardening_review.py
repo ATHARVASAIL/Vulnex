@@ -156,3 +156,30 @@ def test_findings_are_indexed_by_owner():
 
     idx = {i.name: i for i in Vulnerability.__table__.indexes}["ix_vuln_owner_status"]
     assert [c.name for c in idx.columns] == ["owner_id", "status"]
+
+
+def test_a_password_piped_from_windows_has_no_trailing_carriage_return(monkeypatch):
+    """PowerShell pipes `"pw" | docker compose exec -T … --password-stdin` with
+    CRLF; the CR used to become part of the password, so sign-in then failed."""
+    import io
+
+    from app.cli import _read_password
+
+    monkeypatch.setattr("sys.stdin", io.StringIO("correct horse battery\r\n"))
+    assert _read_password(True) == "correct horse battery"
+
+
+# ------------------------------------- large files (release 1.0.0 follow-up)
+def test_full_page_screenshots_taller_than_16384_px_are_accepted():
+    """A full-page capture of a long page is commonly 1920 x 20,000+ px; the
+    old 16,384 px side limit refused it."""
+    from app.services.evidence.files import detect
+
+    png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+        + (1920).to_bytes(4, "big")
+        + (30_000).to_bytes(4, "big")
+        + b"\x08\x02\x00\x00\x00"
+        + b"\x00" * 64
+    )
+    assert detect(png, "page.png", max_text_chars=1000).kind == "image"

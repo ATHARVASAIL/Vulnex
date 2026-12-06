@@ -8,6 +8,8 @@ VULNEX works only with data you import from **authorized** assessments. It perfo
 
 ## Importing scan results
 
+There is no file-size limit by default: large exports are read from disk piece by piece (a 165 MB Burp Suite XML with 3,000 issues imports in under a minute). Keep the page open while a large file imports.
+
 *Vulnerability Management → Import scan results* (or *Import scan results* on an assessment). Pick the assessment and the file; the format is detected and each format shows how to export it from the tool. Re-importing the same file adds nothing, findings already known get the new scanner as a source, and an import can be undone until its findings are worked on. Credential-like values (cookies, tokens, API keys, passwords) are masked wherever imported data is shown; the original is kept. Sample files: `backend/tests/fixtures/imports/`.
 
 ## Duplicates and correlation
@@ -30,7 +32,7 @@ To enable it, set `ANTHROPIC_API_KEY` on the **backend** (never in the frontend)
 
 ## Evidence Library
 
-*Evidence Library* in the sidebar, *Add evidence* on a finding, or *Open in library* from a finding's evidence. Upload a file or paste text as an HTTP request or response, screenshot, note, log, scanner output, reproduction steps or document, and attach it to a finding. Files are checked by their content, not just their name (PNG, JPEG, GIF, WebP, PDF and text formats; SVG, HTML and everything else is refused), stored under random names outside the web root, and limited to 10 MB each (`EVIDENCE_*` settings). Text is shown with cookies, tokens and passwords masked; testers, reviewers, leads and managers can **reveal** the original, and every reveal is recorded in the audit log. Mark an item **restricted** to hide its content, description and comments from observers (and, for imported evidence, the scanner record it came from) and keep it out of AI analyses. Every edit or new upload keeps the previous version, which stays viewable and downloadable. Link evidence to attack-graph relationships from its page; evidence that supports a relationship, and evidence that came from an import, can't be deleted here. A finding's *Reported by* list also opens the scanner's own record, masked. PDFs and images can't be masked: restrict them if they show secrets.
+*Evidence Library* in the sidebar, *Add evidence* on a finding, or *Open in library* from a finding's evidence. Upload a file or paste text as an HTTP request or response, screenshot, note, log, scanner output, reproduction steps or document, and attach it to a finding. Files are checked by their content, not just their name (PNG, JPEG, GIF, WebP, PDF and text formats; SVG, HTML and everything else is refused), stored under random names outside the web root, and limited to 100 MB each (`EVIDENCE_*` settings). Text is shown with cookies, tokens and passwords masked; testers, reviewers, leads and managers can **reveal** the original, and every reveal is recorded in the audit log. Mark an item **restricted** to hide its content, description and comments from observers (and, for imported evidence, the scanner record it came from) and keep it out of AI analyses. Every edit or new upload keeps the previous version, which stays viewable and downloadable. Link evidence to attack-graph relationships from its page; evidence that supports a relationship, and evidence that came from an import, can't be deleted here. A finding's *Reported by* list also opens the scanner's own record, masked. PDFs and images can't be masked: restrict them if they show secrets.
 
 ## ReportForge
 

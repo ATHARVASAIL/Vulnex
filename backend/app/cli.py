@@ -29,7 +29,7 @@ from app.services.demo_seed import seed_demo_workspace
 
 def _read_password(from_stdin: bool) -> str:
     if from_stdin:
-        return sys.stdin.readline().rstrip("\n")
+        return sys.stdin.readline().rstrip("\r\n")  # Windows pipes end lines with CRLF
     first = getpass.getpass("Password: ")
     if first != getpass.getpass("Repeat password: "):
         raise SystemExit("Passwords do not match.")

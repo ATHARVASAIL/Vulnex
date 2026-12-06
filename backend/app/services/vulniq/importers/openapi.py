@@ -18,7 +18,9 @@ from app.services.vulniq.importers.base import (
     LIMITS,
     AssetRecord,
     ImportFormatError,
+    ImportSource,
     ParseResult,
+    as_source,
     clean_line,
     clean_text,
     decode_text,
@@ -45,8 +47,8 @@ def _server_url(doc: dict[str, Any]) -> str | None:
     return None
 
 
-def parse_openapi(data: bytes, filename: str) -> ParseResult:
-    text = decode_text(data, "OpenAPI")
+def parse_openapi(data: bytes | ImportSource, filename: str) -> ParseResult:
+    text = decode_text(as_source(data).read_document("OpenAPI"), "OpenAPI")
     stripped = text.lstrip()
     doc = load_json(stripped, "OpenAPI") if stripped.startswith("{") else load_yaml(text, "OpenAPI")
     if not isinstance(doc, dict):

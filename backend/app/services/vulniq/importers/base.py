@@ -19,14 +19,17 @@ under test), so the loaders here are the security boundary:
 from __future__ import annotations
 
 import codecs
+import hashlib
 import html
+import io
 import json
 import math
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from html.parser import HTMLParser
-from typing import Any
+from typing import Any, BinaryIO
 from xml.etree.ElementTree import Element, ParseError
 
 import yaml
@@ -229,6 +232,158 @@ def html_to_text(value: str | None) -> tuple[str | None, list[str]]:
 
 def http_links(links: list[str]) -> list[str]:
     return [lk for lk in links if lk.lower().startswith(("http://", "https://"))]
+
+
+# ---------------------------------------------------------- import source
+# Formats that must be read as one document (Burp REST JSON, a Nuclei JSON
+# array, OpenAPI) are held in memory whole; everything else is streamed.
+DOCUMENT_MAX_BYTES_DEFAULT = 300_000_000
+_CHUNK = 1 << 20
+
+
+class ImportSource:
+    """The uploaded file, read from disk as a stream.
+
+    Large exports (a Burp Suite XML with request/response evidence is often
+    hundreds of MB) are never loaded into memory whole: XML is parsed element
+    by element, JSON Lines and CSV line by line. `data=` wraps bytes (tests,
+    small files)."""
+
+    def __init__(self, fileobj: BinaryIO | None = None, *, data: bytes | None = None) -> None:
+        if data is not None:
+            fileobj = io.BytesIO(data)
+        if fileobj is None:
+            raise ValueError("ImportSource needs a file or data")
+        self._f = fileobj
+        self._f.seek(0, io.SEEK_END)
+        self.size = self._f.tell()
+        self._f.seek(0)
+
+    def open(self) -> BinaryIO:
+        self._f.seek(0)
+        return self._f
+
+    def head(self, n: int = 65_536) -> bytes:
+        f = self.open()
+        chunk = f.read(n)
+        f.seek(0)
+        return chunk
+
+    def sha256(self) -> str:
+        digest = hashlib.sha256()
+        f = self.open()
+        while chunk := f.read(_CHUNK):
+            digest.update(chunk)
+        f.seek(0)
+        return digest.hexdigest()
+
+    def read_document(self, label: str) -> bytes:
+        """The whole file, for formats that can only be parsed as one document."""
+        from app.core.config import get_settings
+
+        cap = get_settings().import_max_document_bytes
+        if cap and self.size > cap:
+            raise ImportFormatError(
+                f"This {label} file is {self.size // 1_000_000} MB; files in this format are "
+                f"read as one document and can be at most {cap // 1_000_000} MB "
+                "(IMPORT_MAX_DOCUMENT_BYTES). Export a format that is read in parts instead "
+                "(Burp Suite XML, Nuclei JSON Lines), or split the file."
+            )
+        return self.open().read()
+
+
+def as_source(data: bytes | ImportSource) -> ImportSource:
+    return data if isinstance(data, ImportSource) else ImportSource(data=data)
+
+
+def iter_text_lines(src: ImportSource, label: str) -> Iterator[str]:
+    """Lines of a UTF-8 (BOM optional) or BOM-marked UTF-16 file, decoded as
+    they are read; anything else is refused, as by decode_text."""
+    utf16 = src.head(2) in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+    wrapper = io.TextIOWrapper(
+        src.open(), encoding="utf-16" if utf16 else "utf-8-sig", errors="strict", newline=""
+    )
+    try:
+        for line in wrapper:
+            if not utf16 and "\x00" in line:
+                raise ImportFormatError(f"This is not a {label} file: it contains binary data.")
+            yield line
+    except UnicodeDecodeError as exc:
+        if utf16:
+            raise ImportFormatError(f"This {label} file is not valid UTF-16 text.") from exc
+        raise ImportFormatError(
+            f"This {label} file is not UTF-8 text. "
+            "Export it again as UTF-8, or save it as 'CSV UTF-8' for spreadsheets."
+        ) from exc
+    finally:
+        wrapper.detach()  # leave the upload open for the caller
+
+
+class XmlStream:
+    """An XML document read element by element (defusedxml iterparse).
+
+    `root` is the document element with its attributes; `items(tag)` yields
+    each complete child element with that tag and then drops it, so memory
+    stays at one element however large the file. Entity declarations, external
+    references and excessive nesting are refused, as by load_xml."""
+
+    MAX_DEPTH = 200
+
+    def __init__(self, src: ImportSource, roots: tuple[str, ...], label: str) -> None:
+        if not _strip_bom(src.head(4096)).lstrip().startswith(b"<"):
+            raise ImportFormatError(f"This is not a {label} file: it is not XML.")
+        self._label = label
+        self._depth = 0
+        self._events = self._guarded(
+            DET.iterparse(
+                src.open(),
+                events=("start", "end"),
+                forbid_dtd=False,
+                forbid_entities=True,
+                forbid_external=True,
+            )
+        )
+        root: Element | None = None
+        for _event, el in self._events:
+            root = el
+            break
+        if root is None:
+            raise ImportFormatError("The XML is malformed (empty document).")
+        if root.tag not in roots:
+            expected = " or ".join(f"<{r}>" for r in roots)
+            raise ImportFormatError(
+                f"This is not a {label} file: the root element is <{root.tag}>, "
+                f"expected {expected}."
+            )
+        self.root = root
+
+    def _guarded(self, events: Iterator[tuple[str, Element]]) -> Iterator[tuple[str, Element]]:
+        try:
+            for event, el in events:
+                if event == "start":
+                    self._depth += 1
+                    if self._depth > self.MAX_DEPTH:
+                        raise ImportFormatError(f"The {self._label} XML is nested too deeply.")
+                else:
+                    self._depth -= 1
+                yield event, el
+        except DefusedXmlException as exc:
+            raise ImportFormatError(
+                "The XML declares entities or external references, which are refused to "
+                "prevent XXE and entity-expansion attacks. Upload the report as exported "
+                "by the scanner."
+            ) from exc
+        except ParseError as exc:
+            raise ImportFormatError(f"The XML is malformed ({exc}).") from exc
+
+    def items(self, tag: str) -> Iterator[Element]:
+        for event, el in self._events:
+            if event != "end" or self._depth != 1:
+                continue
+            # A direct child of the root is complete: hand it over, then drop it.
+            if el.tag == tag:
+                yield el
+            self.root.remove(el)
 
 
 # ---------------------------------------------------------------- loaders

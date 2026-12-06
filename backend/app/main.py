@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -90,7 +91,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         max_bytes=settings.max_json_body_bytes,
         # Scanner uploads: the file limit plus room for the multipart envelope.
         overrides={
-            "/api/v1/imports": settings.import_max_bytes + 64_000,
+            # 0 = no limit: the upload streams to disk, never into memory.
+            "/api/v1/imports": (settings.import_max_bytes + 64_000)
+            if settings.import_max_bytes
+            else sys.maxsize,
             # Evidence uploads: a file or pasted text plus a few form fields.
             re.compile(r"/api/v1/evidence(/[0-9a-fA-F-]{36}/content)?"): settings.evidence_max_bytes
             + 64_000,

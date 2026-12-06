@@ -130,17 +130,24 @@ server {
         limit_req zone=vx_login burst=20 nodelay;
         include /etc/nginx/snippets/api-proxy.conf;
     }
-    # Scanner imports: up to 25 MB, parsed in the request.
+    # Scanner imports: no size limit (the API streams the file from disk and
+    # enforces IMPORT_MAX_BYTES if one is set). The body is passed straight
+    # through rather than buffered by nginx first, and a large export may
+    # take several minutes to process (about 1 minute per 150 MB).
     location = /api/v1/imports {
         limit_req zone=vx_api burst=20 nodelay;
-        client_max_body_size 26m;
+        client_max_body_size 0;
+        client_body_timeout 300s;
         include /etc/nginx/snippets/api-proxy.conf;
-        proxy_read_timeout 300s;
+        proxy_request_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
     }
-    # Evidence uploads and new versions: up to 10 MB.
+    # Evidence uploads and new versions: up to EVIDENCE_MAX_BYTES (100 MB).
     location ~ ^/api/v1/evidence(/[0-9a-fA-F-]+/content)?$ {
         limit_req zone=vx_api burst=20 nodelay;
-        client_max_body_size 11m;
+        client_max_body_size 101m;
+        client_body_timeout 120s;
         include /etc/nginx/snippets/api-proxy.conf;
     }
     # Long-running reads: AI analyses, report rendering, the audit export.

@@ -28,7 +28,10 @@ from app.services.vulniq.importers.base import (
     AssetRecord,
     FindingRecord,
     ImportFormatError,
+    ImportSource,
     ParseResult,
+    XmlStream,
+    as_source,
     clean_line,
     decode_text,
     dedupe,
@@ -37,7 +40,6 @@ from app.services.vulniq.importers.base import (
     html_to_text,
     http_links,
     load_json,
-    load_xml,
     safe_raw,
 )
 
@@ -120,10 +122,11 @@ def _describe(
 
 
 # ------------------------------------------------------------------- XML
-def parse_burp_xml(data: bytes, filename: str) -> ParseResult:
-    root = load_xml(data, ("issues",), "Burp Suite XML")
+def parse_burp_xml(data: bytes | ImportSource, filename: str) -> ParseResult:
+    # Read issue by issue: exports with requests and responses run to hundreds of MB.
+    doc = XmlStream(as_source(data), ("issues",), "Burp Suite XML")
     result = ParseResult(scanner=FindingSource.BURP)
-    for n, issue in enumerate(root.findall("issue"), start=1):
+    for n, issue in enumerate(doc.items("issue"), start=1):
         result.records += 1
         title = clean_line(_text(issue, "name"), LIMITS["title"])
         if not title:
@@ -240,8 +243,9 @@ def _issues(doc: Any) -> list[Any]:
     )
 
 
-def parse_burp_json(data: bytes, filename: str) -> ParseResult:
-    doc = load_json(decode_text(data, "Burp JSON"), "Burp")
+def parse_burp_json(data: bytes | ImportSource, filename: str) -> ParseResult:
+    raw = as_source(data).read_document("Burp JSON")
+    doc = load_json(decode_text(raw, "Burp JSON"), "Burp")
     result = ParseResult(scanner=FindingSource.BURP)
     for n, issue in enumerate(_issues(doc), start=1):
         result.records += 1

@@ -12,7 +12,7 @@ kept verbatim; exports (Phase 10) must neutralise such cells for spreadsheets.
 from __future__ import annotations
 
 import csv
-import io
+import itertools
 import re
 from datetime import UTC, datetime
 
@@ -22,11 +22,13 @@ from app.services.vulniq.importers.base import (
     AssetRecord,
     FindingRecord,
     ImportFormatError,
+    ImportSource,
     ParseResult,
+    as_source,
     clean_line,
     clean_text,
-    decode_text,
     dedupe,
+    iter_text_lines,
     parse_iso,
     safe_raw,
 )
@@ -158,11 +160,13 @@ def _asset(result: ParseResult, row: dict[str, str], n: int) -> str | None:
     )
 
 
-def parse_csv(data: bytes, filename: str) -> ParseResult:
-    text = decode_text(data, "CSV")
-    first_line = text.split("\n", 1)[0]
+def parse_csv(data: bytes | ImportSource, filename: str) -> ParseResult:
+    lines = iter_text_lines(as_source(data), "CSV")  # read from disk row by row
+    first_line = next(lines, "")
     delimiter = max((",", ";", "\t"), key=first_line.count)
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
+    reader = csv.reader(
+        itertools.chain([first_line] if first_line else [], lines), delimiter=delimiter
+    )
     try:
         header = next(reader)
     except StopIteration as exc:

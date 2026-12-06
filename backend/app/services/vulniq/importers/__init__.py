@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.models.enums import FindingSource, ImporterKind
-from app.services.vulniq.importers.base import ImportFormatError, ParseResult
+from app.services.vulniq.importers.base import ImportFormatError, ImportSource, ParseResult
 from app.services.vulniq.importers.burp import parse_burp_json, parse_burp_xml
 from app.services.vulniq.importers.csv_import import parse_csv
 from app.services.vulniq.importers.nmap import parse_nmap_xml
@@ -26,7 +26,7 @@ class ImporterSpec:
     extensions: tuple[str, ...]
     creates: str
     instructions: tuple[str, ...]
-    parse: Callable[[bytes, str], ParseResult]
+    parse: Callable[[bytes | ImportSource, str], ParseResult]
 
 
 IMPORTERS: dict[ImporterKind, ImporterSpec] = {

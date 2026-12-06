@@ -9,7 +9,7 @@
 Import your scanner results, deduplicate and prioritise them, map how an attacker could chain them, keep the evidence, and ship a client-ready report. Every number is computed from real records, every attack path says how well it has been verified, and AI output is cited, checked and never mistaken for proof.
 
 <p>
-  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-38bdf8?style=flat-square">
+  <img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-38bdf8?style=flat-square">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white">
@@ -216,7 +216,8 @@ Settings come from environment variables (`backend/.env` locally, `.env` for Doc
 | `ANTHROPIC_API_KEY` | — | Turns on the AI Security Analyst (server-side only) |
 | `AI_INCLUDE_EVIDENCE` | `true` | `false` sends findings without evidence to the AI |
 | `API_RATE_LIMIT_PER_MINUTE` | `600` | Requests per session per minute, per worker |
-| `IMPORT_MAX_BYTES` / `EVIDENCE_MAX_BYTES` | 25 MB / 10 MB | Upload limits |
+| `IMPORT_MAX_BYTES` | `0` (no limit) | Scanner files are streamed from disk, so a 150 MB+ Burp export imports in under a minute; set a cap only to bound disk use |
+| `EVIDENCE_MAX_BYTES` | 100 MB | Largest evidence file (screenshots, PDFs, logs) |
 
 Every setting, with its default and an explanation, is listed in [`backend/.env.example`](backend/.env.example).
 

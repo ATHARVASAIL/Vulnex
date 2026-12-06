@@ -29,7 +29,8 @@ export function ImportPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const upload = useAction();
   const spec = importers.data?.find((i) => i.kind === kind);
-  const maxBytes = importers.data?.[0]?.max_bytes ?? 25_000_000;
+  // null: the server sets no size limit (files are streamed from disk).
+  const maxBytes = importers.data?.[0]?.max_bytes ?? null;
 
   const latest = useRef<File>(undefined);
   const onFile = async (f: File | undefined) => {
@@ -57,7 +58,7 @@ export function ImportPage() {
     else if (spec?.enabled === false) local.kind = `${spec.label} imports are turned off for this workspace.`;
     if (!file) local.file = "Choose a file.";
     else if (file.size === 0) local.file = "The file is empty.";
-    else if (file.size > maxBytes) local.file = `The file is larger than ${formatBytes(maxBytes)}.`;
+    else if (maxBytes !== null && file.size > maxBytes) local.file = `The file is larger than ${formatBytes(maxBytes)}.`;
     else if (spec && !spec.extensions.some((x) => file.name.toLowerCase().endsWith(x)))
       local.file = `${spec.label} files end in ${spec.extensions.join(", ")}.`;
     setErrors(local);
@@ -116,7 +117,9 @@ export function ImportPage() {
               <ErrorState
                 message={
                   upload.error.status === 413
-                    ? `The file is larger than ${formatBytes(maxBytes)}.`
+                    ? maxBytes !== null
+                      ? `The file is larger than ${formatBytes(maxBytes)}.`
+                      : upload.error.message
                     : (Object.values(serverFieldError)[0] ?? upload.error.message)
                 }
                 requestId={upload.error.requestId}
@@ -144,7 +147,7 @@ export function ImportPage() {
               htmlFor="imp-file"
               required
               error={errors.file}
-              hint={`Up to ${formatBytes(maxBytes)}. The format is detected from the file when possible.`}
+              hint={`${maxBytes !== null ? `Up to ${formatBytes(maxBytes)}.` : "Any size."} The format is detected from the file when possible.`}
             >
               <input
                 id="imp-file"
@@ -177,6 +180,12 @@ export function ImportPage() {
                 <FileUp size={15} /> {upload.pending ? "Importing…" : "Import"}
               </Button>
             </div>
+            {upload.pending && file && file.size > 20_000_000 && (
+              <p className="text-sm text-ink-muted" role="status">
+                Importing a {formatBytes(file.size)} file. Large exports take a minute or more (about 1 minute per
+                150 MB); keep this page open.
+              </p>
+            )}
           </form>
         </Card>
         <Card title={spec ? `${spec.label}` : "Supported formats"} className="xl:col-span-2">

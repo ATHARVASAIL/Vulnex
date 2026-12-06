@@ -94,7 +94,8 @@ Then sign in at `https://VULNEX_HOST` and:
 | Headers on the app | `Content-Security-Policy` (own scripts and styles only, no framing, images also from `data:`/`blob:`), HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP, CORP. The API adds its own deny-all CSP and `no-store` |
 | Caching | Hashed assets for a year; `index.html` and app routes not cached |
 | Compression | gzip for the app and API answers (tokens travel only in `SameSite=Strict` cookies, so BREACH-style guessing from another site isn't possible) |
-| Body limits | 1 MB by default, 26 MB for scanner imports, 11 MB for evidence uploads |
+| Body limits | 1 MB by default; **no limit for scanner imports** (streamed to the API without nginx buffering, up to an hour to process; the API enforces `IMPORT_MAX_BYTES` if you set one); 101 MB for evidence uploads |
+| Upload space | Imports are spooled to the `uploads` volume (`TMPDIR=/var/lib/vulnex/tmp`), not to the RAM-backed `/tmp`; keep as much free disk as your largest scanner export |
 | Timeouts | 120 s by default; 300 s for imports, AI analyses, report rendering and the audit export |
 | Rate limits (per client address, shared by all workers) | sign-in 30 a minute (bursts of 20, so an office behind one address can sign in together); API 20 a second (bursts of 60); 50 connections |
 | Error answers | Errors nginx itself produces on `/api` (request too large, rate limited, API unreachable) answer in the API's JSON error shape with `Retry-After` where it helps, so the app shows a readable message. Unknown host names are refused: plain HTTP connections closed, TLS handshakes rejected |

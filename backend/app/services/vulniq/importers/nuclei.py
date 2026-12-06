@@ -13,7 +13,7 @@ array (`-json-export`).
 
 from __future__ import annotations
 
-import io
+import codecs
 import re
 from collections.abc import Iterator
 from typing import Any
@@ -26,12 +26,15 @@ from app.services.vulniq.importers.base import (
     AssetRecord,
     FindingRecord,
     ImportFormatError,
+    ImportSource,
     ParseResult,
+    as_source,
     clean_line,
     clean_text,
     decode_text,
     dedupe,
     evidence,
+    iter_text_lines,
     load_json,
     parse_iso,
     safe_raw,
@@ -59,17 +62,20 @@ def _as_list(value: Any) -> list[str]:
     return []
 
 
-def _records(text: str) -> Iterator[tuple[int, Any]]:
+def _records(src: ImportSource) -> Iterator[tuple[int, Any]]:
     """(line or position, record) pairs; None for a line that isn't JSON.
 
-    JSON Lines are read one line at a time, so a large file is never held
-    as decoded objects all at once."""
-    stripped = text.lstrip()
-    if stripped.startswith("["):
-        yield from enumerate(load_json(stripped, "Nuclei"), start=1)
+    JSON Lines are read from disk one line at a time, so a file of any size
+    is never held in memory; a JSON array (-json-export) is one document."""
+    head = src.head(4096)
+    if head.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        head = head.decode("utf-16", errors="ignore").encode()
+    if head.lstrip(codecs.BOM_UTF8 + b" \t\r\n").startswith(b"["):
+        text = decode_text(src.read_document("Nuclei JSON"), "Nuclei JSON")
+        yield from enumerate(load_json(text.lstrip(), "Nuclei"), start=1)
         return
     good = bad = 0
-    for line_no, line in enumerate(io.StringIO(text), start=1):
+    for line_no, line in enumerate(iter_text_lines(src, "Nuclei JSON"), start=1):
         if not line.strip():
             continue
         try:
@@ -129,11 +135,11 @@ def _asset(result: ParseResult, record: dict[str, Any], n: int) -> tuple[str | N
     return key, f"{port}/{protocol}" if port else None
 
 
-def parse_nuclei(data: bytes, filename: str) -> ParseResult:
-    text = decode_text(data, "Nuclei JSON")
+def parse_nuclei(data: bytes | ImportSource, filename: str) -> ParseResult:
+    src = as_source(data)
     result = ParseResult(scanner=FindingSource.NUCLEI)
     not_matched = 0
-    for n, record in _records(text):
+    for n, record in _records(src):
         result.records += 1
         if not isinstance(record, dict):
             result.error(n, "Not a JSON object (or not valid JSON); skipped.")

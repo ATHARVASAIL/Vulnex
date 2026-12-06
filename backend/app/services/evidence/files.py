@@ -45,7 +45,7 @@ KIND_EXTENSIONS: dict[str, list[str]] = {
     "pdf": list(PDF_EXT),
     "text": sorted(TEXT_EXT),
 }
-MAX_SIDE = 16_384
+MAX_SIDE = 65_535  # JPEG's maximum side; full-page screenshots run tall
 MAX_PIXELS = 100_000_000
 
 # Which kinds each evidence type may hold.

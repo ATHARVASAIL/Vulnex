@@ -10,9 +10,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY --chown=vulnex:vulnex . .
 # Evidence files (Phase 9) and issued reports (Phase 10): volumes mounted here
 # start with this ownership.
-RUN mkdir -p /var/lib/vulnex/evidence /var/lib/vulnex/reports \
+RUN mkdir -p /var/lib/vulnex/evidence /var/lib/vulnex/reports /var/lib/vulnex/tmp \
     && chown -R vulnex:vulnex /var/lib/vulnex \
-    && chmod 700 /var/lib/vulnex/evidence /var/lib/vulnex/reports
+    && chmod 700 /var/lib/vulnex/evidence /var/lib/vulnex/reports /var/lib/vulnex/tmp
 USER vulnex
 EXPOSE 8000
 # Workers: WEB_CONCURRENCY (default 2). Forwarded headers are trusted only

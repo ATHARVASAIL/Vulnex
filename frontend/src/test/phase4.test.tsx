@@ -557,3 +557,24 @@ describe("phase 4 review fixes", () => {
     expect(await screen.findByText(/Other imports are running on this server/)).toBeInTheDocument();
   });
 });
+
+describe("Large scanner exports (no size limit by default)", () => {
+  it("uploads a file larger than the old 25 MB limit when the server sets none", async () => {
+    const calls = mockApi({
+      ...base,
+      "GET /importers": () => ({ body: IMPORTERS.map((i) => ({ ...i, max_bytes: null })) }),
+      "POST /imports": () => ({ status: 201, body: job() }),
+      "GET /imports/i-1": () => ({ body: job() }),
+    });
+    renderAt("/vulnerabilities/import?assessment=a-1");
+    const big = fileOf("scan.xml", NMAP);
+    Object.defineProperty(big, "size", { value: 168_700_000 });
+    const user = userEvent.setup();
+    await user.upload(await screen.findByLabelText(/^File/), big);
+    await waitFor(() => expect(screen.getByLabelText(/^Format/)).toHaveValue("nmap_xml"));
+    await user.click(screen.getByRole("button", { name: /^Import$/ }));
+    expect(await screen.findByRole("heading", { name: /scan\.xml/ })).toBeInTheDocument();
+    expect(screen.queryByText(/larger than/)).not.toBeInTheDocument();
+    expect(calls.records!.some((c) => c.method === "POST" && c.url.pathname === "/api/v1/imports")).toBe(true);
+  });
+});

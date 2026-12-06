@@ -46,9 +46,15 @@ services:
       AI_DAILY_TOKEN_BUDGET: ${AI_DAILY_TOKEN_BUDGET:-1000000}
       EVIDENCE_STORAGE_DIR: /var/lib/vulnex/evidence
       REPORT_STORAGE_DIR: /var/lib/vulnex/reports
+      # Uploads are spooled to disk here while they are imported (not to the
+      # RAM-backed /tmp): a large scanner export needs as much free disk.
+      TMPDIR: /var/lib/vulnex/tmp
+      IMPORT_MAX_BYTES: ${IMPORT_MAX_BYTES:-0}
+      EVIDENCE_MAX_BYTES: ${EVIDENCE_MAX_BYTES:-100000000}
     volumes:
       - evidence:/var/lib/vulnex/evidence
       - reports:/var/lib/vulnex/reports
+      - uploads:/var/lib/vulnex/tmp
     depends_on:
       db: { condition: service_healthy }
     networks: [internal]
@@ -88,4 +94,5 @@ volumes:
   pgdata:
   evidence:
   reports:
+  uploads:
   acme:

@@ -17,7 +17,7 @@ class ImporterOut(BaseModel):
     creates: str
     instructions: list[str]
     mode: Literal["file_import"] = "file_import"  # no live connection to any tool
-    max_bytes: int
+    max_bytes: int | None  # None = no limit
     # Phase 11: an administrator may turn a tool's imports off for the workspace.
     enabled: bool = True
 

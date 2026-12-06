@@ -9,7 +9,7 @@ import json
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_name: str = "VULNEX"
-    app_version: str = "1.0.0"
+    app_version: str = "1.0.1"
     environment: Literal["development", "test", "production"] = "development"
     debug: bool = False
     log_level: str = "INFO"
@@ -55,9 +55,22 @@ class Settings(BaseSettings):
     api_rate_limit_anonymous_per_minute: int = Field(default=120, ge=0)
     max_json_body_bytes: int = Field(default=1_000_000, ge=1024)
     max_sessions_per_user: int = Field(default=10, ge=1, le=100)
-    # Phase 4 — scanner imports (multipart uploads get their own body limit).
-    import_max_bytes: int = Field(default=25_000_000, ge=10_000, le=200_000_000)
-    import_max_findings: int = Field(default=20_000, ge=10, le=200_000)
+    # Scanner imports. Uploads are written to disk and read as a stream, so
+    # file size doesn't drive memory; 0 = no limit (the default). Set a cap to
+    # bound disk use or processing time on a shared server.
+    import_max_bytes: int = Field(default=0, ge=0)
+    import_max_findings: int = Field(default=0, ge=0)
+    # Formats that can only be parsed as one document (Burp REST JSON, Nuclei
+    # JSON array, OpenAPI) are held in memory; this bounds that. Burp XML,
+    # Nmap XML, Nuclei JSON Lines and CSV are streamed and not affected.
+    import_max_document_bytes: int = Field(default=300_000_000, ge=1_000_000)
+
+    @field_validator("import_max_bytes")
+    @classmethod
+    def _import_cap(cls, v: int) -> int:
+        if 0 < v < 10_000:
+            raise ValueError("IMPORT_MAX_BYTES must be 0 (no limit) or at least 10000")
+        return v
 
     # --- AI Security Analyst (Phase 7) ----------------------------------
     # The key is read only here and used only by services/ai/provider.py; it is
@@ -86,11 +99,11 @@ class Settings(BaseSettings):
     # Uploaded files live here under random names (never the uploaded name).
     # Keep it outside any web root and back it up with the database.
     evidence_storage_dir: str = "./data/evidence"
-    evidence_max_bytes: int = Field(default=10_000_000, ge=10_000, le=100_000_000)  # per file
+    evidence_max_bytes: int = Field(default=100_000_000, ge=10_000, le=1_000_000_000)  # per file
     # Text evidence (uploaded or pasted) is kept as text so it can be masked.
-    evidence_max_text_chars: int = Field(default=2_000_000, ge=10_000, le=20_000_000)
-    # Stored file bytes per assessment, all versions included; 0 = no limit.
-    evidence_assessment_quota_bytes: int = Field(default=2_000_000_000, ge=0)
+    evidence_max_text_chars: int = Field(default=10_000_000, ge=10_000, le=50_000_000)
+    # Stored file bytes per assessment, all versions included; 0 = no limit (default).
+    evidence_assessment_quota_bytes: int = Field(default=0, ge=0)
 
     # --- ReportForge (Phase 10) -----------------------------------------
     # Issued report files (PDF, DOCX, XLSX) live here under random names.

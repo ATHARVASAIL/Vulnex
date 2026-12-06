@@ -484,7 +484,8 @@ export interface Importer {
   creates: string;
   instructions: string[];
   mode: "file_import";
-  max_bytes: number;
+  /** null: no size limit (the default since 1.0.1). */
+  max_bytes: number | null;
   /** Phase 11: an administrator may turn a tool's imports off for the workspace. */
   enabled?: boolean;
 }

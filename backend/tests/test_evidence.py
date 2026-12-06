@@ -180,7 +180,7 @@ def test_accepted_files(name, data, kind):
         ("x.txt", b"\xff\xfe\x00", "UTF-16"),
         ("x.txt", b"\xc3\x28 latin", "not text"),
         ("x.txt", b"", "empty"),
-        ("x.png", png_header(20_000, 10), "too large"),
+        ("x.png", png_header(70_000, 10), "too large"),
         ("x.png", png_header(12_000, 12_000), "too large"),
     ],
 )

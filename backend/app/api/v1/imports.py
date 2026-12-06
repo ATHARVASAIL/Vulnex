@@ -28,6 +28,7 @@ from app.services.auth import as_utc
 from app.services.integrations import disabled_importers
 from app.services.vulniq import ingest
 from app.services.vulniq.importers import IMPORTERS
+from app.services.vulniq.importers.base import ImportSource
 from app.services.vulniq.importers.csv_import import template_csv
 
 router = APIRouter(tags=["imports"])
@@ -69,7 +70,7 @@ def _detail(db: Session, job: ImportJob, acc: AssessmentAccess, *, duplicate: bo
 
 @router.get("/importers", response_model=list[ImporterOut], dependencies=AUTHENTICATED)
 def list_importers(request: Request, db: Session = Depends(get_db)):
-    limit = get_settings().import_max_bytes
+    limit = get_settings().import_max_bytes or None
     off = disabled_importers(db, request.state.principal.org_id)
     return [
         ImporterOut(
@@ -128,7 +129,8 @@ def _form_error(field: str, message: str) -> ValidationFailed:
 )
 async def create_import(request: Request, response: Response, db: Session = Depends(get_db)):
     # Parsed here, after the session/CSRF/content-type dependencies have passed.
-    limit = get_settings().import_max_bytes
+    # The file part is spooled to a temporary file on disk (TMPDIR) by the
+    # multipart parser, so its size doesn't drive memory.
     form = await request.form(max_files=1, max_fields=4, max_part_size=4096)
     try:
         assessment_id = uuid.UUID(str(form.get("assessment_id") or ""))
@@ -141,13 +143,12 @@ async def create_import(request: Request, response: Response, db: Session = Depe
     upload = form.get("file")
     if not isinstance(upload, UploadFile):
         raise _form_error("file", "Attach a file.")
-    data = await upload.read(limit + 1)
-    await upload.close()
     p = request.state.principal
+    source = ImportSource(upload.file)
 
     def work():
         job, duplicate = ingest.run_import(
-            db, p, assessment_id=assessment_id, kind=importer, filename=upload.filename, data=data
+            db, p, assessment_id=assessment_id, kind=importer, filename=upload.filename, data=source
         )
         db.commit()  # a failed import is recorded too
         if job.status == ImportStatus.FAILED and not duplicate:
@@ -158,7 +159,10 @@ async def create_import(request: Request, response: Response, db: Session = Depe
         job_out, acc = ingest.resolve_import(db, p, job.id)
         return _detail(db, job_out, acc, duplicate=duplicate), duplicate
 
-    out, duplicate = await run_in_threadpool(work)
+    try:
+        out, duplicate = await run_in_threadpool(work)
+    finally:
+        await upload.close()  # removes the temporary file
     if duplicate:
         response.status_code = 200
     return out

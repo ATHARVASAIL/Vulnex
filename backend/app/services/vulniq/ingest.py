@@ -78,8 +78,10 @@ from app.services.vulniq.importers.base import (
     AssetRecord,
     FindingRecord,
     ImportFormatError,
+    ImportSource,
     Issue,
     ParseResult,
+    as_source,
     clean_line,
 )
 from app.services.vulniq.redact import looks_sensitive, redact
@@ -573,10 +575,12 @@ def run_import(
     assessment_id: uuid.UUID,
     kind: ImporterKind,
     filename: str | None,
-    data: bytes,
+    data: bytes | ImportSource,
 ) -> tuple[ImportJob, bool]:
     """Returns (job, already_imported). A FAILED job is returned (and must be
-    committed) when the file itself cannot be imported."""
+    committed) when the file itself cannot be imported. `data` is the upload
+    on disk (ImportSource) or bytes; it is read as a stream."""
+    src = as_source(data)
     settings = get_settings()
     spec = IMPORTERS[kind]
     acc = resolve_assessment(db, p, assessment_id)
@@ -595,11 +599,11 @@ def run_import(
             f"{spec.label} files must end in {', '.join(spec.extensions)}.",
             details=[{"loc": ["body", "file"], "msg": "Unexpected file type for this importer."}],
         )
-    if not data:
+    if not src.size:
         raise ValidationFailed(
             "The file is empty.", details=[{"loc": ["body", "file"], "msg": "Empty file."}]
         )
-    if len(data) > settings.import_max_bytes:
+    if settings.import_max_bytes and src.size > settings.import_max_bytes:
         raise ValidationFailed(
             f"The file is larger than {settings.import_max_bytes // 1_000_000} MB.",
             details=[{"loc": ["body", "file"], "msg": "File too large."}],
@@ -610,7 +614,7 @@ def run_import(
             headers={"Retry-After": "30"},
         )
     try:
-        return _run_import(db, p, acc, spec, kind, name, data)
+        return _run_import(db, p, acc, spec, kind, name, src)
     finally:
         IMPORT_SLOTS.release()
 
@@ -622,25 +626,39 @@ def _run_import(
     spec: ImporterSpec,
     kind: ImporterKind,
     name: str,
-    data: bytes,
+    src: ImportSource,
 ) -> tuple[ImportJob, bool]:
     settings = get_settings()
-    digest = hashlib.sha256(data).hexdigest()
+    digest = src.sha256()
     job = ImportJob(
         assessment_id=acc.assessment.id,
         importer=kind,
         original_filename=name,
         sha256=digest,
-        size_bytes=len(data),
+        size_bytes=src.size,
         status=ImportStatus.PENDING,
         uploaded_by_id=p.user.id,
         stats={},
     )
 
+    # The same file imported before: answer at once, without parsing it again
+    # (large exports take a while). Checked again under the lock below.
+    earlier = db.scalar(
+        select(ImportJob)
+        .where(
+            ImportJob.assessment_id == acc.assessment.id,
+            ImportJob.sha256 == digest,
+            ImportJob.status.in_((ImportStatus.SUCCEEDED, ImportStatus.PARTIAL)),
+        )
+        .limit(1)
+    )
+    if earlier is not None:
+        return earlier, True
+
     # Parse before taking the lock: it is pure and may take a moment.
     try:
-        result = spec.parse(data, name)
-        if len(result.findings) > settings.import_max_findings:
+        result = spec.parse(src, name)
+        if settings.import_max_findings and len(result.findings) > settings.import_max_findings:
             raise ImportFormatError(
                 f"The file has {len(result.findings)} findings; at most "
                 f"{settings.import_max_findings} can be imported at once. Split it."
